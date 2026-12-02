@@ -209,7 +209,7 @@ wheels = [
 
 [[package]]
 name = "flet"
-version = "1.1.2"
+version = "1.1.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx", marker = "sys_platform != 'emscripten'" },
@@ -217,9 +217,9 @@ dependencies = [
     { name = "oauthlib", marker = "sys_platform != 'emscripten'" },
     { name = "repath" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/12/e0/8005f73c64e54c80459cc81d6a9f3b652241e330c4011889ac49d5a40dfc/flet-1.1.2.tar.gz", hash = "sha256:dd5114b7cb4b5186e647d2b953a1162ee995c5657f78f8e7c63f94a5f24e8449", size = 607841, upload-time = "2026-11-06T23:28:45.308Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/00/5b36a428fff1741c6e0fe0d0f468a3693214fa7660ee6d736b4050e6dc3d/flet-1.1.4.tar.gz", hash = "sha256:8d3bd112c32bad3e7688055f9c40b2fb03ae33b0bf7377d7143a8613a8de98b1", size = 633012, upload-time = "2026-11-26T20:42:45.365Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4a/ce/da041e9834bfc2ff238dfcd48d80b05125e8088e25dea5143068904e8b0d/flet-1.1.2-py3-none-any.whl", hash = "sha256:56a29f7d4103cff9da7925e967bac367318dfb69f91db2258befa9ddab0552ff", size = 655574, upload-time = "2026-11-06T23:28:44.058Z" },
+    { url = "https://files.pythonhosted.org/packages/2c/df/2c008cbf8a2998c59c7d7e3ed4f2f8f0640ea3a9a9f0eb6a1ac57cca2e71/flet-1.1.4-py3-none-any.whl", hash = "sha256:5b561830fe4170fca52868865f4f4206a0c57340ccdc1e5424bebcff5e7beca0", size = 667579, upload-time = "2026-11-26T20:42:43.992Z" },
 ]
 
 [[package]]
@@ -835,7 +835,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = "==0.141.1" },
-    { name = "flet", specifier = "==1.1.2" },
+    { name = "flet", specifier = "==1.1.4" },
     { name = "langchain-ollama", specifier = "==1.1.0" },
 ]
 
