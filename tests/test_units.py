@@ -609,7 +609,7 @@ def test_main_rejects_unknown_languages(monkeypatch):
 
 
 def test_pick_default_model_prefers_lfm3():
-    models = ["mistral:latest", "lfm3:latest", "ornith-1.5:9b"]
+    models = ["mistral:latest", "lfm3:latest", "gemma4:e4b"]
     assert pick_default_model(models) == "lfm3:latest"
 
 
@@ -620,7 +620,117 @@ def test_pick_default_model_falls_back_to_first():
 def test_pick_default_model_empty_or_bad():
     assert pick_default_model([]) is None
     assert pick_default_model(None) is None
-    assert pick_default_model("ornith-1.5:9b") is None
+    assert pick_default_model("gemma4:e4b") is None
+
+
+def test_bare_gate_run_defaults_to_default_product_model(monkeypatch, tmp_path):
+    """No --models: gate the default product model only, not every installed model.
+
+    The bare default used to run ``list_models()`` wholesale, loading heavy
+    models (ornith-1.5:9b, 6.6 GB GPU-resident) and slowing the machine —
+    owner decision 2026-12-09: lfm3 is the gate model; further models are
+    named explicitly via --models. The default comes from the single
+    ``check_ollama()`` probe — no second list_models() round-trip.
+    """
+    import text_c3po.services.eval_harness as harness
+
+    names = ["mistral:latest", "lfm3:latest", "gemma4:e4b"]
+    monkeypatch.setattr(harness, "check_ollama", lambda: (True, names))
+
+    def _boom(*_args, **_kwargs):
+        raise AssertionError("bare run must not re-probe via list_models()")
+
+    monkeypatch.setattr(harness, "list_models", _boom)
+    called = []
+
+    def spy(text, target, model):
+        called.append(model)
+        return {"formal": text, "informal": text, "origin_language": "English"}
+
+    code = harness.main(
+        ["--research-path", str(tmp_path / "bare.md")], translate_fn=spy
+    )
+    assert called, "gate must run at least one model"
+    assert set(called) == {"lfm3:latest"}
+    assert len(called) == 25  # 5 sentences x 5 languages, single model
+    assert code == harness.EXIT_PASS  # echo cells: 25/25 valid, Lang 0/0
+
+
+def test_bare_gate_run_aborts_without_default_model(monkeypatch, tmp_path):
+    """Bare run on an lfm3-less machine aborts instead of falling back.
+
+    The product picker's first-installed fallback would gate whatever lists
+    first (possibly ornith-1.5:9b) — the gate requires the default prefix
+    and names the fix; --models remains the escape hatch.
+    """
+    import text_c3po.services.eval_harness as harness
+
+    monkeypatch.setattr(
+        harness, "check_ollama", lambda: (True, ["mistral:latest", "gemma4:e4b"])
+    )
+    called = []
+
+    def spy(text, target, model):
+        called.append(model)
+        return {"formal": text}
+
+    code = harness.main(
+        ["--research-path", str(tmp_path / "nofit.md")], translate_fn=spy
+    )
+    assert code == harness.EXIT_ABORT
+    assert called == []
+
+
+def _load_quality_pairs_probe():
+    """Import the probe by path; restore sys.path (the probe inserts its dir)."""
+    import importlib.util
+    import os
+    import sys
+
+    path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "benchmark",
+        "probe_quality_pairs.py",
+    )
+    saved = list(sys.path)
+    spec = importlib.util.spec_from_file_location("probe_quality_pairs_ut", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    sys.path[:] = saved
+    return module
+
+
+def test_quality_pairs_probe_requires_explicit_model_pair(capsys):
+    """A bare probe run must not load any model: no default pair.
+
+    Quality comparisons are a deliberate act (owner decision 2026-12-09):
+    both model names are required, so ornith-1.5:9b — or any heavy model —
+    only loads when someone names it. Usage errors exit 2.
+    """
+    module = _load_quality_pairs_probe()
+
+    def _boom(*_args, **_kwargs):
+        raise AssertionError("bare probe run must not call any model")
+
+    module._run = _boom
+    assert module.main([]) == 2
+    assert module.main(["lfm3"]) == 2  # one model is not a comparison
+    out = capsys.readouterr().out
+    assert "model" in out.lower()  # usage message names what is missing
+
+
+def test_quality_pairs_probe_runs_with_explicit_pair(tmp_path):
+    """Two named models pass the required-args check and write both files."""
+    module = _load_quality_pairs_probe()
+
+    def stub_run(text, language, model):
+        return {"formal": text, "informal": text}
+
+    module._run = stub_run
+    code = module.main(["lfm3", "gemma4:e4b", "--out-dir", str(tmp_path)])
+    assert code == 0
+    assert (tmp_path / "sheet.md").exists()
+    assert (tmp_path / "judge-key.md").exists()
 
 
 def test_verbatim_names_happy_path():

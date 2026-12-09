@@ -1,5 +1,5 @@
 <!-- bmad:context -->
-<!-- Verified 2026-10-08 against ornith-default tree (f4ea3c5). Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
+<!-- Verified 2026-12-09 against af2c74e89e20fe19fa5343e3e9c710023bf6863a. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
 ## text-c3po
 
@@ -19,7 +19,7 @@ Local-first desktop translator per blueprint.md. Flet GUI plus Ollama ChatOllama
 
 ## Running and verifying
 
-- Use prereqs Node >= 20.12, uv, ollama, whisper-cpp, ffmpeg; verified node v24.11.1, uv 0.12.10, ollama 0.40.1 with lfm3 present (default; ornith-1.5:9b also installed).
+- Use prereqs Node >= 20.12, uv, ollama, whisper-cpp, ffmpeg; verified node v24.11.1, uv 0.12.10, ollama 0.40.21 with lfm3 present (default).
 - Work from the repo root: the app with `PYTHONPATH=src python -m text_c3po.app` (needs `ollama serve`); fast checks with `pytest` (unit only, integration deselected; `pythonpath=src` is wired in pyproject).
 - Ollama-backed tests are manual-only and serial (`pytest -m integration`, lfm3-first); the eval gate is `PYTHONPATH=src python -m text_c3po.services.eval_harness --models lfm3`. Never run Ollama tests in CI.
 - Human-run checklist lives in `TEST-PLAN.md` (windows, dialogs, snackbars, hardware, subprocess timing, real speech) — run it top to bottom after any epic lands.
@@ -35,10 +35,10 @@ addressed** → **eval harness gate** → human review.
 Nothing may be flagged for human testing or review until the eval
 harness passes. The eval run, after every major change:
 
-1. **Conformance:** `PYTHONPATH=src python -m text_c3po.services.eval_harness --models lfm3,ornith-1.5:9b` (5×5; `--languages all` for breadth) — JSON contract only, never a quality verdict.
+1. **Conformance:** `PYTHONPATH=src python -m text_c3po.services.eval_harness --models lfm3` (5×5; `--languages all` for breadth) — JSON contract only, never a quality verdict. Further models only by naming them explicitly, one at a time.
 2. **Language consistency:** `formal` AND `informal` must render in the target language across the matrix (wired by the informal-language ticket — the informal field previously had zero automated coverage).
 3. **Probes:** `probe_echo` (script rendering), `probe_collapse` (long-input completeness, Spanish + the explicit German-long ladder check).
-4. **Quality judge:** `probe_quality_pairs` scored by `tev1` via Ollama `/v1/systemone` (tier-1, milliseconds, local; agent/human tier-2 on low margin — see `research/quality-eval-2026-11-23/gate-report.md`).
+4. **Quality judge:** `probe_quality_pairs` scored by `tev1` via Ollama `/v1/systemone` (tier-1, milliseconds, local; agent/human tier-2 on low margin — see `_bmad-output/initiative-text-c3po/quality-eval-2026-11-23/gate-report.md`).
 
 Unit tests (`pytest`) stay structural: they cannot catch NLP issues by
 design, which is why the eval harness is a separate mandatory gate.
@@ -61,8 +61,8 @@ Notes:
 
 ## Conventions that differ from defaults
 
-- Pin `flet==exact` in `requirements.txt` until 1.0 ships; read the changelog before any upgrade.
-- Talk to Ollama via langchain-ollama ChatOllama with JSON format enforced; list runtime models from `/api/tags`, suggested default lfm3 (1.7 GB — switched from ornith-1.5:9b 6.6 GB on 2026-11-23 for VRAM reasons; lfm3 passed the 5x5 gate 25/25).
+- Pin `flet==exact` in `requirements.txt`; read the changelog before any upgrade.
+- Talk to Ollama via langchain-ollama ChatOllama with JSON format enforced; list runtime models from `/api/tags`, suggested default lfm3 (1.7 GB; heavier models such as ornith-1.5:9b stall the machine — see Known pitfalls).
 - Run translation with thinking disabled on the fast path (`reasoning=False`, rungs 1–2 of the ladder): the reasoning trace costs ~10–18s per call with zero translation gain on short inputs. The hybrid ladder in `translation.py` enables thinking ONLY for rung 3 (long-input partial fallback, 360s per-call timeout). Do not override `num_ctx` — the server default applies; pinning a smaller value forces a model reload whenever it differs from the loaded context. Never change either policy without re-running the gate.
 - The translation contract is language names ("German"), never picker codes ("de"); UI layers convert via `languages.name_for_code` at call time so manual use matches the gated test path.
 - Ship the 23-language code and name constant from blueprint section 2.1; keep the backend model-agnostic.
@@ -71,6 +71,7 @@ Notes:
 
 ## Known pitfalls
 
+- ornith-1.5:9b (6.6 GB, GPU-resident) stalls the machine when it loads — keep it out of every test/gate model list; the gate runs lfm3 only (owner decision 2026-12-09, `decision-record-drop-ornith-from-test-path`).
 - Ollama at or below 0.17.0 fails on LFM MoE models with missing tensor output_norm.weight; require Ollama at or above 0.17.1.
 - Packaged macOS app without NSMicrophoneUsageDescription fails mic permission under TCC.
 - BlackHole may be absent; keep the file-upload path working without it and list only available ffmpeg/avfoundation input devices.

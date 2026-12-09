@@ -114,6 +114,7 @@ _PROJECT_ROOT = _find_project_root()
 _SRC_ROOT = ensure_src_on_path()
 
 from text_c3po.runtimes.ollama_client import (
+    DEFAULT_MODEL_PREFIX,
     OLLAMA_BASE_URL,
     check_ollama,
     list_models,
@@ -1594,8 +1595,9 @@ def record_results(results, path, date=None, languages=None, label=None):
 def _parse_args(argv=None):
     parser = argparse.ArgumentParser(
         description=(
-            "E1 exit gate: 5-language x 5-sentence smoke matrix across the "
-            "live Ollama model list; appends the gate table to research.md."
+            "E1 exit gate: 5-language x 5-sentence smoke matrix (a bare run "
+            "gates the default model only; name others via --models); "
+            "appends the gate table to research.md."
         )
     )
     parser.add_argument(
@@ -1604,7 +1606,8 @@ def _parse_args(argv=None):
         default=None,
         help=(
             "Run only these models (space- and/or comma-separated opaque "
-            "/api/tags names). Default: every model from list_models()."
+            "/api/tags names). Default: the default model only (first "
+            "lfm3* name from list_models())."
         ),
     )
     parser.add_argument(
@@ -1665,6 +1668,13 @@ def main(argv=None, translate_fn=None):
                 part.strip() for part in str(chunk).split(",") if part.strip()
             )
     else:
+        # Bare run gates the DEFAULT MODEL only (owner decision 2026-12-09):
+        # defaulting to every installed model pulled heavy models
+        # (ornith-1.5:9b, 6.6 GB GPU-resident) into a routine gate and
+        # slowed the machine. Resolved from the connectivity probe's own
+        # names below — no network I/O before the --languages validation.
+        # Further models are named via --models, deliberately, one at a
+        # time (execution policy in the docstring).
         models = None
 
     languages = resolve_languages(getattr(args, "languages", None))
@@ -1694,7 +1704,7 @@ def main(argv=None, translate_fn=None):
         label = "{} {}".format(label, stamp)
         cap_label = "{} — capability".format(label)
 
-    connected, _ = check_ollama()
+    connected, names = check_ollama()
     if not connected:
         print(
             "Ollama is not reachable at {} — start it with "
@@ -1703,7 +1713,25 @@ def main(argv=None, translate_fn=None):
         return EXIT_ABORT
 
     if models is None:
-        models = list_models()
+        # Bare run requires the DEFAULT MODEL's prefix (lfm3*): the
+        # product picker's first-installed fallback would silently load
+        # whatever lists first — e.g. ornith-1.5:9b on an lfm3-less
+        # machine — which this decision exists to prevent. Explicit
+        # --models stays the escape hatch for gating anything else.
+        default = next((m for m in names if m.startswith(DEFAULT_MODEL_PREFIX)), None)
+        if default is None:
+            print(
+                "Ollama is connected at {} but the default model {}* is "
+                "not installed — pull it with `ollama pull {}` (or pass "
+                "--models to gate another model), then re-run. "
+                "No scores written.".format(
+                    OLLAMA_BASE_URL,
+                    DEFAULT_MODEL_PREFIX,
+                    DEFAULT_MODEL_PREFIX,
+                )
+            )
+            return EXIT_ABORT
+        models = [default]
     if not models:
         print(
             "Ollama is connected at {} but no models are installed — "

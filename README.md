@@ -53,8 +53,9 @@ file translation (mp3/wav/m4a/mp4 → translate) ship in E2/E3. First run
 - Manual Ollama-backed tests (opt-in, never CI): `pytest -m integration`
 - E1 translation gate, repeatable (serial, default-model-first):  
   `python -m text_c3po.services.eval_harness --models lfm3`
-  Scores append to the model-quality `research.md` under
-  `_bmad-output/planning-artifacts/research/`. Full policy (serial-only,
+  Scores append to the model-quality research file
+  `_bmad-output/initiative-text-c3po/technical-model-quality-2026-09-08/technical-model-quality-2026-09-08.md`
+  (a bare run gates the default model only). Full policy (serial-only,
   memory-hog exclusions) is documented in `pyproject.toml` and the harness
   docstring — CI runs unit tests only, by design.
 - Human-run checklist (windows, dialogs, hardware, real speech):

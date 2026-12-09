@@ -1,7 +1,8 @@
 """Optional benchmark probe: blinded side-by-side quality pairs (probe layer 4).
 
 Not a test — never collected by pytest (``probe_*`` matches no
-``python_files`` pattern) and exits 0 whether or not any call succeeds.
+``python_files`` pattern) and exits 0 whether or not any call succeeds
+(usage errors — fewer than two model names — exit 2).
 
 Why this exists: the eval gate measures JSON-validity only (contract
 conformance — an echo passes it) and the capability pack measures script
@@ -18,9 +19,11 @@ LLM-as-judge or human read, following eval best practice:
   and collapse-history languages (Spanish), plus one long input.
 
 Run manually, serially (one LLM call at a time — policy in
-eval_harness.py)::
+eval_harness.py); BOTH model names are required, there is no default
+pair (owner decision 2026-12-09 — heavy models stay out of routine
+runs)::
 
-    PYTHONPATH=src uv run python tests/benchmark/probe_quality_pairs.py [model_a] [model_b]
+    PYTHONPATH=src uv run python tests/benchmark/probe_quality_pairs.py <model_a> <model_b>
 
 Optional flags (before or after the model names): ``--pairs N`` limits
 the sheet to the first N pairs; ``--judge`` additionally scores every
@@ -28,9 +31,10 @@ generated pair with the tier-1 judge (tev1 via Ollama ``/v1/systemone``)
 and writes ``judge-scores.md`` next to the sheet. Reporting-only: the
 judge run never changes the exit code (always 0).
 
-Defaults: lfm3 (current default) vs ornith-1.5:9b (incumbent with
-months of human-checked output history). Outputs, under
-``_bmad-output/planning-artifacts/research/quality-eval-2026-11-23/``:
+Defaults: none — both model names are required positional args (owner
+decision 2026-12-09: a quality comparison is a deliberate act, no
+default pair). Outputs, under
+``_bmad-output/initiative-text-c3po/quality-eval-2026-11-23/``:
 
 - ``sheet.md``   — blinded pairs for the judge (this is the only file
                    the judge reads before writing judgments);
@@ -59,7 +63,6 @@ from text_c3po.runtimes.ollama_client import OLLAMA_BASE_URL
 from text_c3po.services.eval_harness import SENTENCES
 from probe_collapse import LIGHTHOUSE_PARAS
 
-MODELS_DEFAULT = ("lfm3", "ornith-1.5:9b")
 # German: register-sensitive (formal/informal both matter). Spanish: the
 # collapse-history language (B6) and a long-output stress case.
 JUDGE_LANGUAGES = ["German", "Spanish"]
@@ -146,8 +149,7 @@ _OUT_DIR = os.path.join(
     "..",
     "..",
     "_bmad-output",
-    "planning-artifacts",
-    "research",
+    "initiative-text-c3po",
     "quality-eval-2026-11-23",
 )
 
@@ -416,8 +418,19 @@ def main(argv=None):
             del argv[index : index + 2]
         except (IndexError, ValueError):
             print("--out-dir requires a path — using the default.")
-    model_a = argv[0] if len(argv) > 0 else MODELS_DEFAULT[0]
-    model_b = argv[1] if len(argv) > 1 else MODELS_DEFAULT[1]
+    # Both model names are REQUIRED (owner decision 2026-12-09): a quality
+    # comparison is a deliberate act, and a default pair silently loaded a
+    # heavy model (ornith-1.5:9b, 6.6 GB GPU-resident) on every bare run.
+    if len(argv) < 2:
+        print(
+            "usage: probe_quality_pairs.py <model_a> <model_b> "
+            "[--pairs N] [--judge] [--out-dir DIR]\n"
+            "Both model names are required — no default pair "
+            "(heavy models stay out of routine runs)."
+        )
+        return 2
+    model_a = argv[0]
+    model_b = argv[1]
 
     rng = random.Random(SEED)
     os.makedirs(out_dir, exist_ok=True)

@@ -355,3 +355,49 @@ Supported = JSON-valid with a usable formal that differs from the input sentence
 | lfm3 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 115 |
 
 No unsupported cells — every valid cell rendered the target.
+
+## E1 gate — 5x5 smoke 12:12 (2026-12-09)
+
+Target: http://127.0.0.1:11434 (loopback only). Matrix: 5 sentences x 5 languages.
+
+| Model | de | fr | es | hi | zh | Valid | Lang | Score | Gate |
+|---|---|---|---|---|---|---|---|---|---|
+| lfm3 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 25/25 | 25/25 | 100% | PASS |
+| ornith-1.5:9b | 3/5 | 5/5 | 5/5 | 5/5 | 5/5 | 23/25 | 23/23 | 92% | FAIL |
+
+Failures:
+
+- FAIL ornith-1.5:9b | German | sentence 1
+- FAIL ornith-1.5:9b | German | sentence 2
+
+## E1 gate — 5x5 smoke 12:18 (2026-12-09)
+
+Target: http://127.0.0.1:11434 (loopback only). Matrix: 5 sentences x 5 languages.
+
+| Model | de | fr | es | hi | zh | Valid | Lang | Score | Gate |
+|---|---|---|---|---|---|---|---|---|---|
+| ornith-1.5:9b | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 | 24/25 | 24/24 | 96% | PASS |
+
+Failures:
+
+- FAIL ornith-1.5:9b | Chinese | sentence 3
+
+## E1 gate — 5x5 smoke 15:31 (2026-12-09)
+
+Target: http://127.0.0.1:11434 (loopback only). Matrix: 5 sentences x 5 languages.
+
+| Model | de | fr | es | hi | zh | Valid | Lang | Score | Gate |
+|---|---|---|---|---|---|---|---|---|---|
+| lfm3 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 25/25 | 25/25 | 100% | PASS |
+
+No invalid cells — every cell JSON-valid.
+
+## E1 gate — 5x5 smoke 15:31 (2026-12-09)
+
+Target: http://127.0.0.1:11434 (loopback only). Matrix: 5 sentences x 5 languages.
+
+| Model | de | fr | es | hi | zh | Valid | Lang | Score | Gate |
+|---|---|---|---|---|---|---|---|---|---|
+| lfm3:latest | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 25/25 | 25/25 | 100% | PASS |
+
+No invalid cells — every cell JSON-valid.
