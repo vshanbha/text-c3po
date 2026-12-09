@@ -16,7 +16,7 @@ dependencies = [
     # See requirements.txt: last fastapi accepted by flet-web 0.86.5's
     # openapi_prefix call (>=0.142 removed it; web mode breaks).
     "fastapi==0.165.2",
-    "langchain-ollama==1.1.0",
+    "langchain-ollama==1.2.0",
 ]
 
 [dependency-groups]
