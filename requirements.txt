@@ -6,5 +6,5 @@ flet==1.1.2
 # fastapi >=0.142 removed the openapi_prefix argument flet-web passes
 # (TypeError: web mode never serves — caught by test_web_smoke in CI).
 # 0.141.1 is the last version proven on that test; re-pin deliberately.
-fastapi==0.141.1
+fastapi==0.165.2
 langchain-ollama==1.1.0
