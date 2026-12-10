@@ -1,0 +1,9 @@
+#!/bin/sh
+# Ephemeral git credential helper: prints credentials read from the
+# environment at call time. It never stores a secret on disk — with
+# GIT_TERMINAL_PROMPT=0 an empty GH_TOKEN fails fast instead of hanging.
+case "${1:-}" in
+    Username*) printf '%s\n' "${GIT_USERNAME:-x-access-token}" ;;
+    Password*) printf '%s\n' "${GH_TOKEN:-}" ;;
+    *) printf '\n' ;;
+esac
